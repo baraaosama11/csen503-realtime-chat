@@ -1,0 +1,22 @@
+{
+  "name": "csen503-realtime-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CSEN503 real-time chat: laptop server, phone web clients, WebSocket and HTTP long-polling",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test",
+    "perf": "node perf/load.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "qrcode-terminal": "^0.12.0",
+    "ws": "^8.23.1"
+  }
+}
