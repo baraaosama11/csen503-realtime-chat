@@ -1,7 +1,3 @@
-/*
- * Tests for protocol/message.js (R3). Uses Node's built-in test runner, no packages.
- * Run:  node --test server/protocol/
- */
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -47,15 +43,15 @@ test('decode accepts a Buffer, as the ws library delivers frames', () => {
 
 test('encapsulation: the same payload is carried unchanged by WS and HTTP', () => {
   const m = chat();
-  const wsFrameText = M.encode(m);                        // Protocol A: one frame = one message
-  const httpBody = JSON.stringify(JSON.parse(wsFrameText)); // Protocol B: same JSON as request body
+  const wsFrameText = M.encode(m);
+  const httpBody = JSON.stringify(JSON.parse(wsFrameText));
   assert.equal(httpBody, wsFrameText);
 });
 
 test('byteLength counts UTF-8 bytes, not characters', () => {
   assert.equal(M.byteLength('abc'), 3);
-  assert.equal(M.byteLength('م'), 2);   // Arabic letter = 2 bytes
-  assert.equal(M.byteLength('👋'), 4);  // emoji = 4 bytes
+  assert.equal(M.byteLength('م'), 2);
+  assert.equal(M.byteLength('👋'), 4);
 });
 
 test('decode never throws on garbage, it returns an error', () => {
@@ -94,10 +90,10 @@ test('validate chat: needs from and a non-empty body within the limit', () => {
 });
 
 test('validate chat: exactly one of to / groupId (group never leaks into 1:1)', () => {
-  assert.equal(M.validate(chat()), null);                                    // direct
-  assert.equal(M.validate(chat({ to: null, groupId: 7 })), null);            // group
-  assert.match(M.validate(chat({ to: 'zeina', groupId: 7 })), /exactly one/); // both
-  assert.match(M.validate(chat({ to: null })), /exactly one/);               // neither
+  assert.equal(M.validate(chat()), null);
+  assert.equal(M.validate(chat({ to: null, groupId: 7 })), null);
+  assert.match(M.validate(chat({ to: 'zeina', groupId: 7 })), /exactly one/);
+  assert.match(M.validate(chat({ to: null })), /exactly one/);
 });
 
 test('validate sync: needs a since seq', () => {
@@ -108,11 +104,32 @@ test('validate sync: needs a since seq', () => {
   assert.equal(M.createMessage('sync', { from: 'zeina' }).since, 0, 'defaults to 0 = full history');
 });
 
-test('validate login / register / group_create: need from', () => {
-  for (const t of ['login', 'register', 'group_create']) {
-    assert.equal(M.validate(M.createMessage(t, { from: 'baraa' })), null);
-    assert.match(M.validate(M.createMessage(t, {})), /needs from/);
+test('login / register carry a password field', () => {
+  for (const t of ['login', 'register']) {
+    const m = M.createMessage(t, { from: 'baraa', password: 'secret123' });
+    assert.equal(m.password, 'secret123');
+    assert.equal(M.validate(m), null);
   }
+});
+
+test('login / register: need from and a non-empty password', () => {
+  for (const t of ['login', 'register']) {
+    assert.match(M.validate(M.createMessage(t, { password: 'secret123' })), /needs from/);
+    assert.match(M.validate(M.createMessage(t, { from: 'baraa' })), /needs a password/);
+    assert.match(M.validate(M.createMessage(t, { from: 'baraa', password: '' })), /needs a password/);
+    assert.match(M.validate(M.createMessage(t, { from: 'baraa', password: 123 })), /needs a password/);
+  }
+});
+
+test('password appears only on login / register messages', () => {
+  assert.equal('password' in chat(), false);
+  assert.equal('password' in M.createMessage('sync', { from: 'zeina' }), false);
+  assert.equal('password' in M.createMessage('group_create', { from: 'baraa' }), false);
+});
+
+test('validate group_create: needs from', () => {
+  assert.equal(M.validate(M.createMessage('group_create', { from: 'baraa' })), null);
+  assert.match(M.validate(M.createMessage('group_create', {})), /needs from/);
 });
 
 test('makeAck echoes the original id and the assigned seq', () => {
