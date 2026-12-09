@@ -1,0 +1,47 @@
+// Server start-up: Express app on 0.0.0.0, serves the phone client, prints LAN IP + QR.
+const path = require('path');
+const http = require('http');
+const express = require('express');
+const { printJoinInfo } = require('./net/lan');
+
+const PORT = Number(process.env.PORT) || 3000;
+const CLIENT_DIR = path.join(__dirname, '..', 'client');
+
+function createApp() {
+  const app = express();
+  app.use(express.json({ limit: '32kb' }));
+  app.use(express.static(CLIENT_DIR));
+  app.get('/js/message.js', (req, res) => res.sendFile(path.join(__dirname, 'protocol', 'message.js')));
+  app.get('/api/health', (req, res) => res.json({ ok: true, time: Date.now() }));
+
+  const server = http.createServer(app);
+
+  app.use('/api', (req, res) => res.status(404).json({ type: 'error', body: 'not found' }));
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    const status = err.status || 500;
+    res.status(status).json({ type: 'error', body: status < 500 ? err.message : 'server error' });
+  });
+
+  function close() {
+    server.close();
+  }
+
+  return { app, server, close };
+}
+
+function start(port = PORT) {
+  const chat = createApp();
+  chat.server.listen(port, '0.0.0.0', () => printJoinInfo(chat.server.address().port));
+  const stop = () => {
+    chat.close();
+    process.exit(0);
+  };
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
+  return chat;
+}
+
+if (require.main === module) start();
+
+module.exports = { createApp, start };
