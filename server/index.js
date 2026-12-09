@@ -3,16 +3,24 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const { printJoinInfo } = require('./net/lan');
+const { openDb } = require('./db/db');
+const { createAuth } = require('./auth/auth');
+const { authRoutes } = require('./auth/routes');
 
 const PORT = Number(process.env.PORT) || 3000;
 const CLIENT_DIR = path.join(__dirname, '..', 'client');
+const DB_FILE = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'chat.db');
 
-function createApp() {
+function createApp({ dbFile = DB_FILE } = {}) {
+  const db = openDb(dbFile);
+  const auth = createAuth(db);
+
   const app = express();
   app.use(express.json({ limit: '32kb' }));
   app.use(express.static(CLIENT_DIR));
   app.get('/js/message.js', (req, res) => res.sendFile(path.join(__dirname, 'protocol', 'message.js')));
   app.get('/api/health', (req, res) => res.json({ ok: true, time: Date.now() }));
+  app.use(authRoutes(auth, db));
 
   const server = http.createServer(app);
 
@@ -25,9 +33,10 @@ function createApp() {
 
   function close() {
     server.close();
+    db.close();
   }
 
-  return { app, server, close };
+  return { app, server, db, auth, close };
 }
 
 function start(port = PORT) {
