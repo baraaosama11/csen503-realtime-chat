@@ -19,6 +19,12 @@
     <form id="login-form">
       <input id="username" autocomplete="username" autocapitalize="none" placeholder="Username" required>
       <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+      <label class="proto-pick">Protocol
+        <select id="proto">
+          <option value="ws">A: WebSocket</option>
+          <option value="poll">B: HTTP long-polling</option>
+        </select>
+      </label>
       <div class="row">
         <button type="submit" data-action="login">Log in</button>
         <button type="submit" data-action="register" class="secondary">Register</button>
@@ -66,6 +72,7 @@
 
   <script src="js/message.js"></script>
   <script src="js/net-ws.js"></script>
+  <script src="js/net-poll.js"></script>
   <script src="js/ui.js"></script>
 </body>
 </html>

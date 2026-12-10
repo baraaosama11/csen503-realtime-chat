@@ -42,8 +42,22 @@
     }
   }
 
+  function protocol() {
+    const fromUrl = new URLSearchParams(location.search).get('proto');
+    if (fromUrl === 'poll' || fromUrl === 'ws') localStorage.setItem('chat.proto', fromUrl);
+    return localStorage.getItem('chat.proto') === 'poll' ? 'poll' : 'ws';
+  }
+
   function chooseNet() {
-    return window.NetWS;
+    return protocol() === 'poll' ? window.NetPoll : window.NetWS;
+  }
+
+  function switchProtocol() {
+    const next = protocol() === 'poll' ? 'ws' : 'poll';
+    localStorage.setItem('chat.proto', next);
+    $('proto').value = next;
+    if (location.search.includes('proto=')) history.replaceState(null, '', location.pathname);
+    if (state.token) startSession();
   }
 
   async function login(action) {
@@ -353,6 +367,9 @@
     render();
   });
   $('logout-btn').addEventListener('click', logout);
+  $('proto').value = protocol();
+  $('proto').addEventListener('change', () => localStorage.setItem('chat.proto', $('proto').value));
+  $('proto-label').addEventListener('click', switchProtocol);
   $('new-group-btn').addEventListener('click', openGroupForm);
   $('group-back').addEventListener('click', () => show('list-view'));
   $('group-form').addEventListener('submit', (e) => {

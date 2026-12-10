@@ -47,7 +47,9 @@ h2 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; color: #576
 }
 
 #me { font-weight: 600; flex: 1; }
-#proto-label { font-size: 12px; color: #57606a; }
+#proto-label { font-size: 12px; color: #57606a; text-decoration: underline dotted; cursor: pointer; }
+.proto-pick { display: flex; gap: 8px; align-items: center; color: #57606a; font-size: 14px; }
+.proto-pick select { flex: 1; padding: 8px; border: 1px solid #c9d1d9; border-radius: 8px; background: #fff; font: inherit; }
 
 .status { font-size: 12px; padding: 2px 8px; border-radius: 10px; }
 .status.online { background: #dafbe1; color: #116329; }
