@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6feb">
+  <title>CSEN503 Chat</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="topbar" hidden>
+    <span id="me"></span>
+    <span id="proto-label"></span>
+    <span id="status" class="status offline">offline</span>
+  </div>
+
+  <section id="login-view" class="view">
+    <h1>CSEN503 Chat</h1>
+    <form id="login-form">
+      <input id="username" autocomplete="username" autocapitalize="none" placeholder="Username" required>
+      <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+      <div class="row">
+        <button type="submit" data-action="login">Log in</button>
+        <button type="submit" data-action="register" class="secondary">Register</button>
+      </div>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="list-view" class="view" hidden>
+    <div class="actions">
+      <button id="new-group-btn">New group</button>
+      <button id="logout-btn" class="secondary">Log out</button>
+    </div>
+    <h2>Groups</h2>
+    <ul id="group-list" class="list"></ul>
+    <h2>People</h2>
+    <ul id="user-list" class="list"></ul>
+  </section>
+
+  <section id="chat-view" class="view" hidden>
+    <header class="bar">
+      <button id="back-btn" class="secondary">&lsaquo; Back</button>
+      <strong id="chat-title"></strong>
+    </header>
+    <ol id="messages"></ol>
+    <form id="send-form" class="composer">
+      <input id="message-input" autocomplete="off" placeholder="Message" maxlength="2000">
+      <button type="submit">Send</button>
+    </form>
+  </section>
+
+  <section id="group-view" class="view" hidden>
+    <header class="bar">
+      <button id="group-back" type="button" class="secondary">&lsaquo; Back</button>
+      <strong>New group</strong>
+    </header>
+    <form id="group-form">
+      <input id="group-name" placeholder="Group name" maxlength="40" required>
+      <h2>Members</h2>
+      <ul id="member-picks" class="list"></ul>
+      <button type="submit">Create group</button>
+      <p id="group-error" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <script src="js/message.js"></script>
+  <script src="js/net-ws.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
