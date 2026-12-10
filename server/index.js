@@ -8,6 +8,7 @@ const { createAuth } = require('./auth/auth');
 const { authRoutes } = require('./auth/routes');
 const { createRouter } = require('./core/router');
 const { attachWs } = require('./transport/ws');
+const { attachPoll } = require('./transport/poll');
 const { createGroups } = require('./groups/groups');
 const { createMetrics } = require('./metrics/metrics');
 
@@ -15,12 +16,13 @@ const PORT = Number(process.env.PORT) || 3000;
 const CLIENT_DIR = path.join(__dirname, '..', 'client');
 const DB_FILE = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'chat.db');
 
-function createApp({ dbFile = DB_FILE, heartbeatMs } = {}) {
+function createApp({ dbFile = DB_FILE, heartbeatMs, pollTimeoutMs } = {}) {
   const db = openDb(dbFile);
   const auth = createAuth(db);
   const router = createRouter(db);
   const groups = createGroups(db, router);
   const metrics = createMetrics(router);
+  const poll = attachPoll(auth, router, { pollTimeoutMs });
 
   const app = express();
   app.use(express.json({ limit: '32kb' }));
@@ -30,6 +32,7 @@ function createApp({ dbFile = DB_FILE, heartbeatMs } = {}) {
   app.use(authRoutes(auth, db));
   app.use(groups.routes(auth));
   app.use(metrics.routes());
+  app.use(poll.routes);
 
   const server = http.createServer(app);
   const ws = attachWs(server, { auth, router, heartbeatMs });
@@ -43,6 +46,7 @@ function createApp({ dbFile = DB_FILE, heartbeatMs } = {}) {
 
   function close() {
     metrics.stop();
+    poll.close();
     ws.close();
     server.close();
     db.close();
