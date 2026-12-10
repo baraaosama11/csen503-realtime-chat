@@ -6,14 +6,17 @@ const { printJoinInfo } = require('./net/lan');
 const { openDb } = require('./db/db');
 const { createAuth } = require('./auth/auth');
 const { authRoutes } = require('./auth/routes');
+const { createRouter } = require('./core/router');
+const { attachWs } = require('./transport/ws');
 
 const PORT = Number(process.env.PORT) || 3000;
 const CLIENT_DIR = path.join(__dirname, '..', 'client');
 const DB_FILE = process.env.DB_FILE || path.join(__dirname, '..', 'data', 'chat.db');
 
-function createApp({ dbFile = DB_FILE } = {}) {
+function createApp({ dbFile = DB_FILE, heartbeatMs } = {}) {
   const db = openDb(dbFile);
   const auth = createAuth(db);
+  const router = createRouter(db);
 
   const app = express();
   app.use(express.json({ limit: '32kb' }));
@@ -23,6 +26,7 @@ function createApp({ dbFile = DB_FILE } = {}) {
   app.use(authRoutes(auth, db));
 
   const server = http.createServer(app);
+  const ws = attachWs(server, { auth, router, heartbeatMs });
 
   app.use('/api', (req, res) => res.status(404).json({ type: 'error', body: 'not found' }));
   app.use((err, req, res, next) => {
@@ -32,11 +36,12 @@ function createApp({ dbFile = DB_FILE } = {}) {
   });
 
   function close() {
+    ws.close();
     server.close();
     db.close();
   }
 
-  return { app, server, db, auth, close };
+  return { app, server, db, auth, router, close };
 }
 
 function start(port = PORT) {
