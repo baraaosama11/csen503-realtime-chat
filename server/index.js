@@ -9,6 +9,7 @@ const { authRoutes } = require('./auth/routes');
 const { createRouter } = require('./core/router');
 const { attachWs } = require('./transport/ws');
 const { createGroups } = require('./groups/groups');
+const { createMetrics } = require('./metrics/metrics');
 
 const PORT = Number(process.env.PORT) || 3000;
 const CLIENT_DIR = path.join(__dirname, '..', 'client');
@@ -19,6 +20,7 @@ function createApp({ dbFile = DB_FILE, heartbeatMs } = {}) {
   const auth = createAuth(db);
   const router = createRouter(db);
   const groups = createGroups(db, router);
+  const metrics = createMetrics(router);
 
   const app = express();
   app.use(express.json({ limit: '32kb' }));
@@ -27,6 +29,7 @@ function createApp({ dbFile = DB_FILE, heartbeatMs } = {}) {
   app.get('/api/health', (req, res) => res.json({ ok: true, time: Date.now() }));
   app.use(authRoutes(auth, db));
   app.use(groups.routes(auth));
+  app.use(metrics.routes());
 
   const server = http.createServer(app);
   const ws = attachWs(server, { auth, router, heartbeatMs });
@@ -39,12 +42,13 @@ function createApp({ dbFile = DB_FILE, heartbeatMs } = {}) {
   });
 
   function close() {
+    metrics.stop();
     ws.close();
     server.close();
     db.close();
   }
 
-  return { app, server, db, auth, router, close };
+  return { app, server, db, auth, router, metrics, close };
 }
 
 function start(port = PORT) {

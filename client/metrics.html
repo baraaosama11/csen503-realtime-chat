@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server metrics</title>
+  <style>
+    body { margin: 0; padding: 16px; font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; color: #1c2128; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    #updated { color: #57606a; font-size: 13px; margin: 0 0 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .card { background: #fff; border-radius: 10px; padding: 12px 14px; }
+    .label { font-size: 13px; color: #57606a; }
+    .value { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .chart { background: #fff; border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+    svg { width: 100%; height: 120px; display: block; }
+    .totals { margin-top: 12px; color: #57606a; font-size: 14px; }
+    .down { color: #a40e26; }
+  </style>
+</head>
+<body>
+  <h1>Server metrics</h1>
+  <p id="updated">connecting…</p>
+  <div class="grid">
+    <div class="card"><div class="label">Active connections</div><div class="value" id="connections">–</div></div>
+    <div class="card"><div class="label">Users online</div><div class="value" id="onlineUsers">–</div></div>
+    <div class="card"><div class="label">Messages / s</div><div class="value" id="messagesPerSec">–</div></div>
+    <div class="card"><div class="label">Bytes in / s</div><div class="value" id="bytesInPerSec">–</div></div>
+    <div class="card"><div class="label">Bytes out / s</div><div class="value" id="bytesOutPerSec">–</div></div>
+    <div class="card"><div class="label">Avg delivery latency</div><div class="value" id="avgLatencyMs">–</div></div>
+  </div>
+  <div class="chart">
+    <div class="label">Messages / s, last 60 s</div>
+    <svg viewBox="0 0 600 120" preserveAspectRatio="none"><polyline id="line" fill="none" stroke="#1f6feb" stroke-width="2" points=""/></svg>
+  </div>
+  <div class="totals" id="totals"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n, digits = 1) => (n == null ? '–' : Number(n).toFixed(digits));
+
+    function draw(history) {
+      const values = history.map((h) => h.messagesPerSec);
+      const max = Math.max(1, ...values);
+      const step = 600 / 59;
+      const start = 60 - values.length;
+      $('line').setAttribute('points', values.map((v, i) => `${(start + i) * step},${115 - (v / max) * 105}`).join(' '));
+    }
+
+    async function refresh() {
+      try {
+        const m = await (await fetch('/api/metrics', { cache: 'no-store' })).json();
+        $('connections').textContent = m.connections;
+        $('onlineUsers').textContent = m.onlineUsers;
+        $('messagesPerSec').textContent = fmt(m.messagesPerSec);
+        $('bytesInPerSec').textContent = fmt(m.bytesInPerSec, 0);
+        $('bytesOutPerSec').textContent = fmt(m.bytesOutPerSec, 0);
+        $('avgLatencyMs').textContent = m.avgLatencyMs == null ? '–' : `${fmt(m.avgLatencyMs)} ms`;
+        const t = m.totals;
+        $('totals').textContent = `Totals: ${t.messages} messages, ${t.duplicates} duplicates dropped, ${t.delivered} delivered, ` +
+          `${t.bytesIn} B in, ${t.bytesOut} B out. Uptime ${m.uptimeSec} s.`;
+        draw(m.history);
+        $('updated').textContent = `live, updated ${new Date().toLocaleTimeString()}`;
+        $('updated').className = '';
+      } catch {
+        $('updated').textContent = 'server unreachable, retrying…';
+        $('updated').className = 'down';
+      }
+    }
+
+    refresh();
+    setInterval(refresh, 1000);
+  </script>
+</body>
+</html>
