@@ -8,6 +8,7 @@ const { createAuth } = require('./auth/auth');
 const { authRoutes } = require('./auth/routes');
 const { createRouter } = require('./core/router');
 const { attachWs } = require('./transport/ws');
+const { createGroups } = require('./groups/groups');
 
 const PORT = Number(process.env.PORT) || 3000;
 const CLIENT_DIR = path.join(__dirname, '..', 'client');
@@ -17,6 +18,7 @@ function createApp({ dbFile = DB_FILE, heartbeatMs } = {}) {
   const db = openDb(dbFile);
   const auth = createAuth(db);
   const router = createRouter(db);
+  const groups = createGroups(db, router);
 
   const app = express();
   app.use(express.json({ limit: '32kb' }));
@@ -24,6 +26,7 @@ function createApp({ dbFile = DB_FILE, heartbeatMs } = {}) {
   app.get('/js/message.js', (req, res) => res.sendFile(path.join(__dirname, 'protocol', 'message.js')));
   app.get('/api/health', (req, res) => res.json({ ok: true, time: Date.now() }));
   app.use(authRoutes(auth, db));
+  app.use(groups.routes(auth));
 
   const server = http.createServer(app);
   const ws = attachWs(server, { auth, router, heartbeatMs });
